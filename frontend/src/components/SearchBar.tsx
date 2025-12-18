@@ -65,7 +65,7 @@ export default function SearchBar({
         </svg>
       </div>
 
-      {/* Results Count - on extreme right */}
+      
       {resultsCount !== undefined && totalCount !== undefined && (
         <div className="ml-auto">
           <span className="text-sm text-gray-600 font-medium whitespace-nowrap">

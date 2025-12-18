@@ -1,102 +1,69 @@
-import express, { type Request, type Response } from 'express';
+import express from 'express';
 import cors from 'cors';
+import swaggerUi from 'swagger-ui-express';
+import { connectDatabase } from './config/database.js';
+import { swaggerSpec } from './config/swagger.js';
+import dotenv from 'dotenv';
 
-type Contact = {
-  id: string;
-  name: string;
-  email: string;
-  phone?: string;
-};
+import './models/Contact.js';
 
-const contacts: Contact[] = [];
-let nextId = 1;
+import contactRoutes from './routes/contactRoutes.js';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+
+dotenv.config();
 
 const app = express();
-const PORT = Number(process.env.PORT ?? 3000);
+const PORT = process.env.PORT || 3000;
 
-app.use(cors());
+const corsOptions = {
+  origin: process.env.FRONTEND_URL || /^http:\/\/localhost:\d+$/, // Allow any localhost port for development
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+};
+
+app.use(cors(corsOptions));
+
+// Middleware
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-app.get('/health', (_req: Request, res: Response) => {
-  res.json({ status: 'ok' });
+// Swagger documentation
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+// Health check endpoint
+/**
+ * @swagger
+ * /health:
+ *   get:
+ *     summary: Health check endpoint
+ *     tags: [Health]
+ *     responses:
+ *       200:
+ *         description: Server is running
+ */
+app.get('/health', (_req, res) => {
+  res.json({ status: 'ok', message: 'Server is running' });
 });
 
-app.get('/api/contacts', (_req: Request, res: Response) => {
-  res.json(contacts);
-});
+// API Routes
+app.use('/api/contacts', contactRoutes);
+app.use(notFoundHandler);
+app.use(errorHandler);
 
-app.get('/api/contacts/:id', (req: Request, res: Response) => {
-  const contact = contacts.find((item) => item.id === req.params.id);
-
-  if (!contact) {
-    res.status(404).json({ message: 'Contact not found' });
-    return;
+// Start server
+const startServer = async (): Promise<void> => {
+  try {
+    
+    await connectDatabase();
+    
+    app.listen(PORT, () => {
+      console.log(`Server is running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error('Failed to start server:', error);
+    process.exit(1);
   }
+};
 
-  res.json(contact);
-});
-
-app.post('/api/contacts', (req: Request, res: Response) => {
-  const { name, email, phone } = (req.body ?? {}) as Partial<Contact>;
-
-  if (!name || !email) {
-    res.status(400).json({ message: 'Name and email are required' });
-    return;
-  }
-
-  const contact: Contact = {
-    id: String(nextId++),
-    name: String(name).trim(),
-    email: String(email).trim(),
-    ...(phone ? { phone: String(phone).trim() } : {}),
-  };
-
-  contacts.push(contact);
-  res.status(201).json(contact);
-});
-
-app.put('/api/contacts/:id', (req: Request, res: Response) => {
-  const { name, email, phone } = (req.body ?? {}) as Partial<Contact>;
-
-  if (!name || !email) {
-    res.status(400).json({ message: 'Name and email are required' });
-    return;
-  }
-
-  const index = contacts.findIndex((item) => item.id === req.params.id);
-
-  if (index === -1) {
-    res.status(404).json({ message: 'Contact not found' });
-    return;
-  }
-
-  contacts[index] = {
-    id: contacts[index].id,
-    name: String(name).trim(),
-    email: String(email).trim(),
-    ...(phone ? { phone: String(phone).trim() } : {}),
-  };
-
-  res.json(contacts[index]);
-});
-
-app.delete('/api/contacts/:id', (req: Request, res: Response) => {
-  const index = contacts.findIndex((item) => item.id === req.params.id);
-
-  if (index === -1) {
-    res.status(404).json({ message: 'Contact not found' });
-    return;
-  }
-
-  contacts.splice(index, 1);
-  res.status(204).send();
-});
-
-app.use((_req: Request, res: Response) => {
-  res.status(404).json({ message: 'Route not found' });
-});
-
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-});
-
+startServer();

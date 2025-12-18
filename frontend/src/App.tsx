@@ -75,11 +75,12 @@ function App() {
       try {
         const data: PaginatedResponse<Contact> = await contactsAPI.list(params);
         setContacts(data.items);
+        const totalPages = data.totalPages ?? Math.ceil(data.total / data.pageSize);
         setPagination({
           page: data.page,
           pageSize: data.pageSize,
           total: data.total,
-          totalPages: data.totalPages,
+          totalPages: totalPages,
         });
       } catch (err) {
         const message = err instanceof ApiError ? err.message : 'Failed to fetch contacts';
@@ -104,41 +105,41 @@ function App() {
     setCurrentPage(1);
   }, []);
 
-  // Handle sort toggle
+  
   const handleSortToggle = useCallback(() => {
     setSortOrder((prev) => prev === 'asc' ? 'desc' : 'asc');
     setCurrentPage(1);
   }, []);
 
-  // Handle page change
+  
   const handlePageChange = useCallback((page: number) => {
     setCurrentPage(page);
   }, []);
 
-  // Show toast notification
+  
   const showToast = useCallback((message: string, type: ToastType) => {
     setToast({ message, type });
   }, []);
 
-  // Handle create contact
+  
   const handleCreate = useCallback(() => {
     setEditingContact(undefined);
     setIsModalOpen(true);
   }, []);
 
-  // Handle edit contact
+ 
   const handleEdit = useCallback((contact: Contact) => {
     setEditingContact(contact);
     setViewingContact(undefined);
     setIsModalOpen(true);
   }, []);
 
-  // Handle view details
+  
   const handleViewDetails = useCallback((contact: Contact) => {
     setViewingContact(contact);
   }, []);
 
-  // Handle form submit
+  
   const handleSubmit = useCallback(async (data: CreateContactRequest) => {
     setFormLoading(true);
     try {
@@ -160,7 +161,7 @@ function App() {
     }
   }, [editingContact, showToast]);
 
-  // Handle delete contact
+  
   const handleDeleteClick = useCallback((contact: Contact) => {
     setDeleteContact(contact);
   }, []);

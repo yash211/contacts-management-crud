@@ -35,8 +35,20 @@ async function handleResponse<T>(response: Response): Promise<T> {
     return undefined as T;
   }
 
-  const data: ApiSuccessResponse<T> = await response.json();
-  return data.data;
+  const jsonData = await response.json();
+  
+  
+  if (jsonData && typeof jsonData === 'object' && 'items' in jsonData) {
+    return jsonData as T;
+  }
+  
+  
+  if (jsonData && typeof jsonData === 'object' && 'data' in jsonData) {
+    const data: ApiSuccessResponse<T> = jsonData;
+    return data.data;
+  }
+  
+  return jsonData as T;
 }
 
 export const contactsAPI = {
